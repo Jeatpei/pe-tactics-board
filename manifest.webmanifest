@@ -1,0 +1,27 @@
+{
+  "name": "體育老師戰術畫板｜國小操場教學 PWA",
+  "short_name": "體育戰術板",
+  "description": "內建躲避球、籃球、排球、羽球、樂樂棒球、足球 7 種場地，支援觸控畫線與動態分鏡動畫播放的免費離線戰術畫板。",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0f1622",
+  "theme_color": "#0f1622",
+  "lang": "zh-Hant",
+  "categories": ["education", "sports"],
+  "icons": [
+    {
+      "src": "./assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

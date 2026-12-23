@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0f1622">
+  <meta name="description" content="專為台灣國小體育老師打造的免費離線戰術畫板 PWA：內建躲避球、籃球全半場、排球、羽球、樂樂棒球、足球 7 種場地，支援手指拖曳、跑位箭頭、動態分鏡動畫播放、PNG 截圖與防螢幕休眠。">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="體育戰術板">
+  <title>體育老師戰術畫板｜國小操場教學 PWA</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/png" href="./assets/favicon.png">
+  <link rel="apple-touch-icon" href="./assets/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./css/board.css">
+</head>
+<body>
+  <div class="app-layout">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <img src="./assets/icon-192.png" alt="體育戰術板圖示">
+        <h1>體育老師戰術畫板</h1>
+      </div>
+      <div class="top-actions">
+        <button class="pill-btn" id="openPlaybookBtn" type="button" title="打開示範與已儲存戰術">📚 戰術本</button>
+        <button class="pill-btn" id="exportPngBtn" type="button" title="將目前畫面存成圖片">📷 存圖</button>
+        <button class="pill-btn" id="wakeLockBtn" type="button" title="操場講解時防止螢幕自動黑掉">☀️ 防休眠</button>
+        <button class="pill-btn" id="presentBtn" type="button" title="隱藏工具列放大球場給小朋友看">🖥️ 放大講解</button>
+      </div>
+    </header>
+
+    <!-- 7 Taiwan PE Courts Selector -->
+    <nav class="court-bar" id="courtBar" aria-label="選擇運動場地"></nav>
+
+    <!-- Main Interactive SVG Tactical Canvas -->
+    <main class="board-stage">
+      <div class="stage-badge" id="stageBadge">🔴 躲避球 · 拖曳棋子模式</div>
+
+      <!-- Selected Token Quick Actions -->
+      <div class="token-edit-bar" id="tokenEditBar">
+        <span id="selectedTokenText" style="font-size:12.5px;color:var(--accent);font-weight:700;padding:0 4px;"></span>
+        <button class="pill-btn" id="renameTokenBtn" type="button" style="padding:4px 9px;font-size:12px;">✏️ 改名</button>
+        <button class="pill-btn danger" id="deleteTokenBtn" type="button" style="padding:4px 9px;font-size:12px;">🗑️ 刪除</button>
+      </div>
+
+      <div class="board-frame">
+        <svg id="tacticsSvg" viewBox="0 0 1000 620" preserveAspectRatio="xMidYMid meet" role="img" aria-label="互動式體育戰術畫布">
+          <defs id="svgDefs"></defs>
+          <g id="courtLayer"></g>
+          <g id="drawingLayer"></g>
+          <g id="tokenLayer"></g>
+        </svg>
+      </div>
+    </main>
+
+    <!-- Floating Present Mode HUD -->
+    <div class="present-hud">
+      <button class="pill-btn active" id="presentPlayBtn" type="button">▶ 播放動畫</button>
+      <button class="pill-btn" id="exitPresentBtn" type="button">✕ 結束放大</button>
+    </div>
+
+    <!-- Bottom Coach Toolbar -->
+    <footer class="dock">
+      <!-- Row 1: Drawing & Token Tools -->
+      <div class="dock-row" role="toolbar" aria-label="繪圖與棋子工具">
+        <button class="pill-btn active" data-tool="move" id="tool-move" type="button">👆 移動</button>
+        <button class="pill-btn" data-tool="arrow" id="tool-arrow" type="button">↗ 跑位線</button>
+        <button class="pill-btn" data-tool="dashed-arrow" id="tool-dashed" type="button">⇢ 傳球線</button>
+        <button class="pill-btn" data-tool="freehand" id="tool-freehand" type="button">✏️ 畫筆</button>
+        <button class="pill-btn" data-tool="erase" id="tool-erase" type="button">🧹 擦線</button>
+
+        <span class="dock-divider"></span>
+
+        <button class="swatch active" data-color="#ffd43b" style="background:#ffd43b;" type="button" aria-label="亮黃畫筆"></button>
+        <button class="swatch" data-color="#ffffff" style="background:#ffffff;" type="button" aria-label="純白畫筆"></button>
+        <button class="swatch" data-color="#ff5c5c" style="background:#ff5c5c;" type="button" aria-label="紅色畫筆"></button>
+        <button class="swatch" data-color="#38bdf8" style="background:#38bdf8;" type="button" aria-label="天藍畫筆"></button>
+
+        <span class="dock-divider"></span>
+
+        <button class="pill-btn" id="undoBtn" type="button" title="復原上一步畫線">↩ 復原</button>
+        <button class="pill-btn" id="clearDrawBtn" type="button" title="清除全部線條">🧼 清線</button>
+
+        <span class="dock-divider"></span>
+
+        <button class="pill-btn" id="addRedBtn" type="button"><span class="team-dot red"></span>＋紅隊</button>
+        <button class="pill-btn" id="addBlueBtn" type="button"><span class="team-dot blue"></span>＋藍隊</button>
+        <button class="pill-btn" id="addConeBtn" type="button">⚠️＋三角錐</button>
+        <button class="pill-btn" id="resetCourtBtn" type="button">↺ 重設隊形</button>
+      </div>
+
+      <!-- Row 2: Dynamic Animation Keyframe Timeline -->
+      <div class="dock-row anim-row" role="toolbar" aria-label="動態戰術分鏡動畫">
+        <button class="pill-btn active" id="animPlayBtn" type="button">▶ 播放動畫</button>
+        <button class="pill-btn" id="addFrameBtn" type="button" title="將目前棋子位置記錄為下一拍">＋ 記這一拍</button>
+        <div id="framesList" style="display:flex;align-items:center;gap:6px;"></div>
+        <span class="dock-divider"></span>
+        <button class="pill-btn" id="animSpeedBtn" type="button" title="調整動畫速度">🐢 1x</button>
+        <button class="pill-btn" id="animLoopBtn" type="button" title="開關循環播放">🔁 單次</button>
+        <button class="pill-btn danger" id="clearFramesBtn" type="button" title="重設分鏡只留目前畫面">重置分鏡</button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Playbook Modal (Saved Plays + 3 Built-in Taiwan PE Demos) -->
+  <div class="modal-backdrop" id="playbookModal" role="dialog" aria-modal="true" aria-label="戰術本">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2>📚 老師的戰術本</h2>
+        <button class="pill-btn" id="closePlaybookBtn" type="button">✕ 關閉</button>
+      </div>
+      <div class="modal-body">
+        <form id="savePlayForm" class="input-row">
+          <input class="text-input" id="playNameInput" type="text" maxlength="40" placeholder="幫目前戰術取個名字（例如：五年三班躲避球）" required>
+          <button class="pill-btn active" type="submit">💾 儲存</button>
+        </form>
+
+        <div style="font-size:12.5px;color:var(--muted);font-weight:700;margin-top:4px;">⭐ 內建國小教學動態示範（點開即可播放動畫）</div>
+        <div id="presetPlaysList" style="display:flex;flex-direction:column;gap:8px;"></div>
+
+        <div style="font-size:12.5px;color:var(--muted);font-weight:700;margin-top:6px;">📂 我儲存的戰術</div>
+        <div id="savedPlaysList" style="display:flex;flex-direction:column;gap:8px;"></div>
+
+        <div style="display:flex;gap:8px;flex-wrap:wrap;padding-top:8px;border-top:1px solid var(--line);">
+          <button class="pill-btn" id="exportPlaysJsonBtn" type="button">📤 匯出戰術備份</button>
+          <label class="pill-btn" style="cursor:pointer;">
+            📥 匯入備份
+            <input id="importPlaysJsonInput" type="file" accept="application/json,.json" hidden>
+          </label>
+          <button class="pill-btn" id="pwaInstallBtn" type="button" style="display:none;">📱 安裝到手機桌面</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rename Token Modal -->
+  <div class="modal-backdrop" id="renameModal" role="dialog" aria-modal="true" aria-label="修改隊員名稱">
+    <div class="modal-card" style="max-width:360px;">
+      <div class="modal-head">
+        <h2>✏️ 修改隊員號碼或名稱</h2>
+        <button class="pill-btn" id="closeRenameBtn" type="button">✕</button>
+      </div>
+      <form id="renameForm" class="modal-body">
+        <input class="text-input" id="renameInput" type="text" maxlength="6" placeholder="例如：1、外1、隊長、投手" required>
+        <div style="display:flex;justify-content:flex-end;gap:8px;">
+          <button class="pill-btn active" type="submit">確定修改</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast-wrap" id="toastWrap" aria-live="polite"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
